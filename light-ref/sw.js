@@ -1,5 +1,5 @@
 // Light Ref for iPad: offline cache. Version is stamped at build time.
-const CACHE = 'lightref-ipad-1c7591a71c';
+const CACHE = 'lightref-ipad-bb68a32b76';
 const FILES = ['./', './index.html', './style.css', './ipad.css', './app.js', './heads.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './LICENSES.md'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

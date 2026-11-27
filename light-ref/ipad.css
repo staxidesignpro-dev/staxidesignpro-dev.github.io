@@ -72,7 +72,7 @@ input.num{width:50px;font-size:14px;padding:5px 4px;border-radius:6px;-webkit-us
 }
 
 /* full screen / wide: big 3D view on the left, controls in a scrolling column on the right */
-@media (min-width:820px){
+@media (min-width:820px) and (orientation:landscape){
   html{overflow:hidden;height:100%}
   body{height:100%}
   #app{max-width:none;height:100%;display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto minmax(0,1fr);column-gap:12px;padding:0 12px 12px}
@@ -84,4 +84,5 @@ input.num{width:50px;font-size:14px;padding:5px 4px;border-radius:6px;-webkit-us
   #pick{width:170px}
   #readout{font-size:13px}
 }
-@media (min-width:1100px){ #app{grid-template-columns:minmax(0,1fr) 440px} }
+@media (min-width:1100px) and (orientation:landscape){ #app{grid-template-columns:minmax(0,1fr) 440px} }
+@media (min-width:700px) and (orientation:portrait){ #app{max-width:760px} #viewport{max-height:56vh} }
