@@ -1,0 +1,15 @@
+{
+  "name": "Light Ref",
+  "short_name": "Light Ref",
+  "description": "3D lighting reference for painting in Procreate: move lights around a sphere, head or shape and match the highlights and shadows.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#262626",
+  "theme_color": "#262626",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
