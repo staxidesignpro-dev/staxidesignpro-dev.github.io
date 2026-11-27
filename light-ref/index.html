@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Light Ref</title>
+<meta name="description" content="3D lighting reference for painting: drag lights around a sphere, head or shape and match the highlights and shadows.">
+<meta name="theme-color" content="#262626">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Light Ref">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./ipad.css">
+</head>
+<body>
+<div id="app">
+  <div id="header" class="bar">
+    <button id="collapse" class="tb" data-tip="Hide or show the 3D preview (keeps the picker and palettes)">▾</button>
+    <span class="title">Light Ref</span>
+    <div id="ctxHost"></div>
+    <span class="sp"></span>
+    <button id="live" class="tog" hidden data-tip="Live: follow Photoshop's foreground color, and send picker changes back to it">Live</button>
+    <button id="blurT" class="tog" data-tip="Blur the preview to read the big light and shadow shapes">Blur</button>
+  </div>
+
+  <div id="viewport">
+    <canvas id="gl"></canvas>
+    <div id="overlay"></div>
+    <div id="ctx">
+      <div id="ctxMat">
+        <button class="ch" data-ch="color" data-tip="Edit the base color of the selected sphere">Color</button>
+        <button class="ch" data-ch="spec" data-tip="Edit the highlight (specular) color">Spec</button>
+        <button class="ch" data-ch="gloss" data-tip="Glossiness: brighter gray = shinier, darker = matte">Gloss</button>
+        <button id="matLabel" data-tip="Selected material. Click a sphere in the preview (or here) to switch">Mat 1</button>
+      </div>
+      <div id="ctxLight" hidden>
+        <div class="msl" data-tip="How strong the selected light is"><span>Intensity</span><input type="range" id="lInt" min="0" max="100" value="30"><output id="lIntO"></output></div>
+        <div class="msl" data-tip="Spread: soft, wide shadows (high) or crisp shadow edges (low)"><span>Spread</span><input type="range" id="lSpr" min="0" max="100" value="20"><output id="lSprO"></output></div>
+      </div>
+    </div>
+    <button id="angle" class="cube" data-tip="Next head angle (click again to keep turning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.8 20 7.2v9.6L12 21.2 4 16.8V7.2z"/><path d="M4 7.2 12 11.6 20 7.2M12 11.6v9.6"/></svg></button>
+    <div id="toast"></div>
+    <div id="readout"></div>
+  </div>
+
+  <div id="side">
+  <div id="toolbar" class="bar">
+    <button id="tipsT" class="tog on" data-tip="Tips on: tap any button to see what it does">Tips Off</button>
+    <button id="twoT" class="tog on" data-tip="Show a second, small sphere with its own material (Mat 2)">2 spheres</button>
+    <button id="swap" data-tip="Swap the materials of the big and small sphere">Swap</button>
+    <select id="model" data-tip="3D model">
+      <option value="sphere">Model: Sphere</option>
+      <option value="planar">Model: Planar head</option>
+      <option value="smooth">Model: Smooth head</option>
+      <option value="layer">Model: My image</option>
+      <optgroup label="Primitives"><option value="cube">Cube</option><option value="torus">Torus</option><option value="cylinder">Cylinder</option><option value="cone">Cone</option><option value="plane">Plane</option></optgroup>
+    </select>
+    <button id="insLayer" data-tip="Load an image (a PNG with a transparent background works best) and turn it into a lit 3D shape">Load image</button>
+    <button id="snap" class="primary" data-tip="Save the reference as an image (Photos or Files) to bring into Procreate">Save image</button>
+    <button id="moreT" class="tb" data-tip="More: copy, export size, value study, floor, shapes, presets">⋯</button>
+  </div>
+
+  <div id="layerBox" hidden>
+    <div class="slider" data-tip="How far the layer puffs out toward you"><span>Depth</span><input type="range" id="lyDepth" min="0" max="100" value="35"><output></output></div>
+    <div class="slider" data-tip="Edge rounding: low = crisp bevel, high = soft pillow"><span>Round</span><input type="range" id="lyRound" min="1" max="100" value="30"><output></output></div>
+    <div class="slider" data-tip="Melt nearby lines together into one soft shape (good for blend lines)"><span>Merge</span><input type="range" id="lyMerge" min="0" max="100" value="20"><output></output></div>
+    <div class="row">
+      <label data-tip="On: keep the layer's own colors · Off: use the Mat 1 color"><input type="checkbox" id="lyColors" checked> Layer colors</label>
+      <button id="loadPng" data-tip="Load a different image">Load image</button>
+      <span id="lyName" class="hint"></span>
+      <input type="file" id="pngFile" accept="image/png,image/webp,image/*" hidden>
+    </div>
+  </div>
+
+  <div id="more" hidden>
+    <div class="row">
+      <button id="place" class="primary" hidden data-tip="Render the preview and place it as a new layer in the active document">Place in Photoshop</button>
+      <button id="save" data-tip="Save the render as a PNG (opens the Share sheet: Save Image puts it in Photos)">Save image</button>
+      <button id="copy" data-tip="Copy the render, then in Procreate: Actions (wrench) ▸ Add ▸ Paste">Copy image</button>
+      <select id="expSize" data-tip="Export size"><option>512</option><option>1024</option><option selected>2048</option><option>4096</option></select>
+      <label data-tip="Export with a transparent background"><input type="checkbox" id="transp"> Transparent</label>
+    </div>
+    <div class="row checks">
+      <label data-tip="Off = grayscale value study"><input type="checkbox" id="color" checked> Color</label>
+      <label data-tip="Ground plane that catches shadows"><input type="checkbox" id="floor"> Floor</label>
+      <button id="reset" data-tip="Back to the default lights and materials">Reset</button>
+    </div>
+    <div class="slider" data-tip="How strong the Blur toggle is"><span>Blur amt</span><input type="range" id="blur" min="1" max="20" step="0.5" value="6"><output></output></div>
+    <div class="slider" data-tip="Posterize into N value steps (0 = off)"><span>Values</span><input type="range" id="steps" min="0" max="8" step="1" value="0"><output></output></div>
+    <div class="row">
+      <select id="matPresets" data-tip="Ready-made materials (and ones saved in Light Ref 1)"></select>
+      <button id="applyPreset" data-tip="Apply this material to the selected sphere">Apply</button>
+    </div>
+    <div id="shapeBox" hidden>
+      <div class="section">Shape <button id="shReset" class="mini" data-tip="Reset this shape's size and corners">Reset</button></div>
+      <div class="slider" data-tip="Scale the whole shape evenly"><span>Size</span><input type="range" id="shSize" min="30" max="200" value="100"><output></output></div>
+      <div class="slider" data-tip="Stretch left to right"><span>Width</span><input type="range" id="shW" min="20" max="300" value="100"><output></output></div>
+      <div class="slider" data-tip="Stretch top to bottom"><span>Height</span><input type="range" id="shH" min="20" max="300" value="100"><output></output></div>
+      <div class="slider" id="shDRow" data-tip="Stretch front to back"><span>Depth</span><input type="range" id="shD" min="20" max="300" value="100"><output></output></div>
+      <div class="slider" id="shExRow" data-tip="Give the plane thickness (0 = flat)"><span>Extrude</span><input type="range" id="shEx" min="0" max="100" value="0"><output></output></div>
+      <div class="slider" id="shRoundRow" data-tip="Round the corners and edges"><span>Round</span><input type="range" id="shRound" min="0" max="100" value="0"><output></output></div>
+    </div>
+    <div class="hint">Drag a light marker to move it (on the model = in front, outside the model = behind). Double-tap a marker to flip it front/back. Tap a marker to change its color, strength and softness. Drag with one finger to turn the model, pinch to zoom, double-tap empty space to reset the view. The cube button steps through head angles.</div>
+  </div>
+
+  <div id="pickerBox">
+    <canvas id="pick" width="280" height="280" data-tip="Ring: hue · Triangle: saturation and brightness"></canvas>
+    <div id="sl"></div>
+  </div>
+
+  <div id="actions" class="bar">
+    <button id="toCanvas" data-tip="Copy this color's hex code (paste it into Procreate's color panel)">Copy hex</button>
+    <button id="storeMat" data-tip="Store the selected sphere's material: click this, then click a round slot">Store mat</button>
+    <button id="getMat" data-tip="Get a material: click this, then click a round slot to apply it to the selected sphere">Get mat</button>
+    <button id="storeLight" data-tip="Save the current light setup">Store light</button>
+    <button id="getLight" data-tip="Load a saved light setup">Get light</button>
+  </div>
+
+  <div id="bottom">
+    <div id="sw"></div>
+    <div id="slots"></div>
+  </div>
+  <div class="hint foot">Swatches: tap an empty one = save the current color · tap a full one = use it · press and hold = clear. Round slots hold materials (Store mat / Get mat).</div>
+  <div class="hint foot credit">Light Ref for iPad · head scan by Lee Perry-Smith (CC BY 3.0) · three.js (MIT)</div>
+  </div>
+</div>
+<div id="tip"></div>
+<div id="menu" hidden></div>
+<script src="./heads.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
